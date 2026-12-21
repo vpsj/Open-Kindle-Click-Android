@@ -391,13 +391,13 @@ public class KindleClickActivity extends AbstractBleActivity {
      * Volume keys turn pages too: down = forward, up = back
      */
     private void turnPageWithVolumeKey(final boolean up) {
-        if (kindleClick == null) {
-            return;
-        }
-        if (up) {
-            kindleClick.pagePrevious();
-        } else {
-            kindleClick.pageNext();
-        }
+    if (kindleClick == null) {
+        return;
     }
+    if (up) {
+        kindleClick.pageNext();
+    } else {
+        kindleClick.pagePrevious();
+    }
+  }
 }
