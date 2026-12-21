@@ -42,6 +42,9 @@ final class ScreenOffVolumeKeys {
     // A key held down can arrive as repeated presses (on the always-on display, or from some phones' drivers);
     // one this close to the last, before the key is released, is the same press
     private static final long KEY_REPEAT_TIMEOUT_MS = 1000;
+    // Prevent duplicate callbacks for a single physical volume-key press
+    private static final long KEY_DUPLICATE_TIMEOUT_MS = 300;
+    
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final MediaSession session;
@@ -53,7 +56,7 @@ final class ScreenOffVolumeKeys {
     private boolean active;
     private boolean keyDown;
     private long lastStepTime;
-
+    private long lastAcceptedStepTime;
     ScreenOffVolumeKeys(@NonNull final Context context, @NonNull final Listener listener) {
         this.listener = listener;
         audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
@@ -143,16 +146,23 @@ final class ScreenOffVolumeKeys {
         }
         if (direction == 0) {
             keyDown = false;
+            lastAcceptedStepTime = 0;
             return;
         }
         final long now = SystemClock.elapsedRealtime();
+
         final boolean repeat = keyDown && now - lastStepTime < KEY_REPEAT_TIMEOUT_MS;
-        // Without releases (Android 5.0 to 6.0) every step is a press
-        keyDown = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N;
-        lastStepTime = now;
-        if (repeat) {
-            return;
-        }
+        final boolean duplicate = now - lastAcceptedStepTime < KEY_DUPLICATE_TIMEOUT_MS;
+
+// Without releases (Android 5.0 to 6.0) every step is a press
+ keyDown = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N;
+ lastStepTime = now;
+
+ if (repeat || duplicate) {
+    return;
+ }
+
+ lastAcceptedStepTime = now;
         final int mode = audioManager.getMode();
         if (mode != AudioManager.MODE_NORMAL) {
             // A call: phone calls take the keys before the session, but some calling apps' don't. Give the keys
